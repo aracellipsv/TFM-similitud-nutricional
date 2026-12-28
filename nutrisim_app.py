@@ -326,7 +326,7 @@ if not query_text:
                 }
             )
         )
-        st.dataframe(sample, use_container_width=True, hide_index=True)
+        st.dataframe(sample, width="stretch", hide_index=True)
     st.stop()
 
 # Filtrar resultados
@@ -373,7 +373,7 @@ with st.expander("📊 Ver perfil nutricional completo (por 100 g)"):
             "Valor": [round(product[c], 2) for c in COLS_NUTRI],
         }
     )
-    st.dataframe(nutri_profile, use_container_width=True, hide_index=True)
+    st.dataframe(nutri_profile, width="stretch", hide_index=True)
 
 # ──────────────────────────────────────────────
 # RECOMENDACIONES
@@ -385,7 +385,7 @@ with st.spinner("Buscando vecinos más cercanos…"):
     neighbors = recommend(df, scaler, knn, selected_row_idx, n=10)
 
 rec_df = build_rec_table(df, neighbors)
-st.dataframe(style_table(rec_df), use_container_width=True, hide_index=True)
+st.dataframe(style_table(rec_df), width="stretch", hide_index=True)
 
 # ──────────────────────────────────────────────
 # GRÁFICO COMPARATIVO
@@ -394,7 +394,7 @@ st.markdown("---")
 st.markdown("### 📊 Comparación visual (producto original vs. top 3)")
 
 fig = comparison_chart(product, neighbors, df)
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 # ──────────────────────────────────────────────
 # RESUMEN NUTRI-SCORE
