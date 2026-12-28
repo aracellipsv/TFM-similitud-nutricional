@@ -17,26 +17,28 @@
 
 ## ¿Qué hace este proyecto?
 
-Dado un cereal de desayuno comercial, el sistema identifica automáticamente los **10 productos nutricionalmente más similares** del catálogo USDA y presenta información comparativa —incluyendo el Nutri-Score— para facilitar decisiones de sustitución alimentaria informadas.
+Comparación sistemática de **9 combinaciones** de representación y clustering (z-score, PCA y autoencoder × K-Means, jerárquico y HDBSCAN) sobre **11.608 observaciones** y 8 variables numéricas, y qué ocurre cuando las métricas internas se contrastan con el dominio. El caso de estudio es la similitud nutricional entre cereales del catálogo USDA.
 
-El proyecto compara sistemáticamente **9 combinaciones** de técnicas de representación y agrupamiento sobre 11.608 productos, determinando cuál ofrece el mejor equilibrio entre calidad métrica e interpretabilidad nutricional.
+El resultado es **NutriSim**, una app que recibe un producto y devuelve sus **10 vecinos más cercanos** (k-NN), con su perfil nutricional y su Nutri-Score.
 
-> **Hallazgo central:** las métricas cuantitativas de clustering (Silhouette, Hopkins) no garantizan la coherencia alimentaria de las recomendaciones. El autoencoder obtuvo las mejores métricas pero generó sustitutos nutricionalmente incoherentes, evidenciando la necesidad imprescindible de validación cualitativa.
+> **Hallazgo central:** una buena métrica interna no garantiza que el resultado tenga sentido en el dominio. La mejor configuración por Silhouette y Davies-Bouldin fue HDBSCAN + PCA (0,556 y 0,515). El autoencoder obtuvo las mejores métricas con K-Means (Silhouette 0,515) y con el jerárquico (0,375), pero cayó a 0,130 con HDBSCAN, y sus vecinos pueden ser incoherentes: para unos *Bran Flakes* con 16,4 g de fibra y 246 mg de sodio, el primer sustituto tiene 12,5 g de fibra y 0 mg de sodio. Por eso el sistema final usa los datos normalizados, y por eso la validación cualitativa es imprescindible.
 
 ---
 
 ## 🚀 Lanzar NutriSim
 
 ```bash
-# Instalar dependencias
-pip install streamlit pandas numpy scikit-learn joblib plotly
+git clone https://github.com/aracellipsv/TFM-similitud-nutricional.git
+cd TFM-similitud-nutricional
 
-# Ejecutar desde la carpeta src/
-cd src
+conda env create -f environment.yml
+conda activate tfm-cereales
+
+# Ejecutar desde la raíz del repositorio
 streamlit run nutrisim_app.py
 ```
 
-**Demo recomendada:** busca `SPECIAL K HOT CEREAL` → selecciona Cinnamon Raisin (Nutri-Score C) → observa que 8 de las 10 recomendaciones tienen Nutri-Score B.
+**Demo recomendada:** busca `SPECIAL K HOT CEREAL` → selecciona Cinnamon Raisin (Nutri-Score C) → observa que 7 de las 10 recomendaciones tienen Nutri-Score B.
 
 ---
 
@@ -47,7 +49,7 @@ streamlit run nutrisim_app.py
 | Dataset final | **11.608 productos** de cereales USDA |
 | Representación seleccionada | Normalización z-score (8 variables) |
 | Mejor clustering global | HDBSCAN + PCA · Silhouette = **0,556** |
-| Clustering sistema final | HDBSCAN + Normalizado · Silhouette = **0,542** |
+| Clustering sobre la representación seleccionada | HDBSCAN + Normalizado · Silhouette = **0,542** |
 | Tiempo de respuesta k-NN | **< 1 ms** por consulta |
 | Nutri-Score calculado | **100%** del catálogo |
 | Tendencia al agrupamiento | Hopkins H ≥ **0,985** en las 3 representaciones |
@@ -62,9 +64,23 @@ streamlit run nutrisim_app.py
 | Jerárquico n=5 | Normalizado | 0,258 | 1,202 |
 | Jerárquico n=5 | PCA | 0,242 | 1,407 |
 | Jerárquico n=5 | Autoencoder | 0,375 | 0,775 |
-| **HDBSCAN** ✅ | **Normalizado** | **0,542** | **0,537** |
-| HDBSCAN | PCA | 0,556 | 0,515 |
+| HDBSCAN ✅ | Normalizado | 0,542 | 0,537 |
+| **HDBSCAN** | **PCA** | **0,556** | **0,515** |
 | HDBSCAN | Autoencoder | 0,130 | 0,998 |
+
+**Negrita:** mejor valor de las métricas. ✅: representación que usa el sistema final.
+
+![Silhouette y Davies-Bouldin de las 9 configuraciones](docs/comparacion_clustering.png)
+
+---
+
+## ⚠️ Limitaciones
+
+- **Los clusters separan poco.** HDBSCAN + PCA encuentra solo 2 grupos, de 270 y 10.249 productos, y deja 1.089 (9,4 %) como ruido. El Silhouette alto refleja sobre todo la separación de ese grupo pequeño.
+- **Las métricas no son del todo comparables entre configuraciones.** Cada una se calcula en su propio espacio (8, 5 o 3 dimensiones), y en HDBSCAN se excluye el ruido.
+- **Hay perfiles repetidos.** 4.941 de los 11.608 productos (43 %) repiten los 8 valores de otro producto anterior, así que entre los 10 vecinos puede aparecer el mismo cereal en otro formato, a distancia 0. Esto también puede elevar el estadístico de Hopkins.
+- **La validación cualitativa se basa en pocos ejemplos** (Cheerios, granola, Bran Flakes), no en una evaluación sistemática con expertos.
+- **El autoencoder no fija semilla.** Al volver a ejecutar el notebook 03 cambian su espacio latente y sus métricas. Los resultados de la tabla corresponden a los archivos guardados en `data/processed/`.
 
 ---
 
@@ -72,6 +88,9 @@ streamlit run nutrisim_app.py
 
 ```
 TFM-similitud-nutricional/
+│
+├── nutrisim_app.py                       # Aplicación Streamlit
+├── environment.yml                       # Entorno con versiones fijadas
 │
 ├── 📓 notebooks/
 │   ├── 01_extraccion_datos.ipynb         # Extracción vía API USDA
@@ -87,12 +106,11 @@ TFM-similitud-nutricional/
 │       ├── cereales_normalized.csv       # Datos normalizados z-score
 │       ├── cereales_pca.csv              # Proyección PCA (5 componentes)
 │       ├── cereales_autoencoder.csv      # Espacio latente autoencoder (3D)
+│       ├── cereales_clustered.csv        # Dataset con la etiqueta de HDBSCAN + PCA
 │       ├── cereales_final.csv            # Dataset con Nutri-Score calculado
 │       └── resultados_clustering.csv     # Tabla comparativa 9 configuraciones
 │
 ├── 🤖 src/
-│   ├── nutrisim_app.py                   # Aplicación Streamlit
-│   ├── cereales_final.csv                # Dataset para la app
 │   ├── scaler.pkl                        # StandardScaler ajustado
 │   ├── knn_normalizado.pkl               # Modelo k-NN (espacio normalizado) ✅
 │   ├── knn_pca.pkl                       # Modelo k-NN (espacio PCA)
@@ -104,24 +122,19 @@ TFM-similitud-nutricional/
 
 ---
 
-## ⚙️ Instalación y reproducción
+## ⚙️ Reproducir el análisis
+
+Con el entorno `tfm-cereales` ya activado:
 
 ```bash
-git clone https://github.com/aracellipsv/TFM-similitud-nutricional.git
-cd TFM-similitud-nutricional
-
-conda create -n tfm-cereales python=3.13
-conda activate tfm-cereales
-
-pip install pandas numpy scikit-learn hdbscan tensorflow matplotlib seaborn jupyter python-dotenv
-
-# Solo si se desea re-extraer datos desde la API
-echo "USDA_API_KEY=tu_api_key_aqui" > .env
-
 jupyter notebook
 ```
 
-> Los datos ya están procesados en `data/processed/`. Los notebooks se ejecutan en orden del 01 al 05.
+Los datos ya están en `data/`, así que se puede empezar por el notebook 02 y seguir en orden hasta el 05. El 01 solo hace falta para volver a extraer los datos de la API del USDA (el catálogo cambia, así que el resultado no será idéntico) y necesita una clave:
+
+```bash
+echo "USDA_API_KEY=tu_api_key_aqui" > .env
+```
 
 ---
 
@@ -130,7 +143,7 @@ jupyter notebook
 ```python
 import pandas as pd, joblib
 
-df     = pd.read_csv('src/cereales_final.csv')
+df     = pd.read_csv('data/processed/cereales_final.csv')
 scaler = joblib.load('src/scaler.pkl')
 knn    = joblib.load('src/knn_normalizado.pkl')
 
@@ -146,7 +159,9 @@ idx = df.index.get_loc(producto.name)
 distances, indices = knn.kneighbors([X_norm[idx]], n_neighbors=11)
 
 print(f"Producto: {producto['description']} [{producto['nutriscore_grade']}]\n")
-for i, (dist, rec_idx) in enumerate(zip(distances[0][1:], indices[0][1:]), 1):
+# Se excluye el propio producto por índice: puede haber otros a distancia 0
+vecinos = [(d, j) for d, j in zip(distances[0], indices[0]) if j != idx][:10]
+for i, (dist, rec_idx) in enumerate(vecinos, 1):
     rec = df.iloc[rec_idx]
     print(f"  {i}. [{rec['nutriscore_grade']}] {rec['description']} (d={dist:.3f})")
 ```
@@ -156,7 +171,7 @@ for i, (dist, rec_idx) in enumerate(zip(distances[0][1:], indices[0][1:]), 1):
 ## 🛠️ Tecnologías
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-2.x-150458?logo=pandas&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-3.x-150458?logo=pandas&logoColor=white)
 ![Scikit-learn](https://img.shields.io/badge/Scikit--learn-1.x-F7931E?logo=scikit-learn&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?logo=tensorflow&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.x-FF4B4B?logo=streamlit&logoColor=white)
