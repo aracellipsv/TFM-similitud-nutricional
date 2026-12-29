@@ -206,7 +206,7 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# macOS y copias de respaldo del editor
+# macOS and editor backup files
 .DS_Store
 *.save
 .~lock.*#

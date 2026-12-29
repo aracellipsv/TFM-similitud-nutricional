@@ -1,19 +1,19 @@
 """
-NutriSim — Sistema de recomendación de sustituciones nutricionales
-Trabajo Final de Máster · Bioinformática y Bioestadística · UOC 2026
+NutriSim — Nutritional substitution recommender
+Master's Thesis · Bioinformatics and Biostatistics · UOC 2026
 Aracelli Salinas Venegas
 
-Uso (desde la raíz del proyecto TFM-similitud-nutricional):
+Usage (from the root of the TFM-similitud-nutricional repository):
     streamlit run nutrisim_app.py
 
-Estructura esperada del proyecto:
+Expected project structure:
     TFM-similitud-nutricional/
-    ├── nutrisim_app.py          ← este archivo
+    ├── nutrisim_app.py          ← this file
     ├── data/processed/
-    │   └── cereales_final.csv
+    │   └── cereals_final.csv
     └── src/
         ├── scaler.pkl
-        └── knn_normalizado.pkl
+        └── knn_normalized.pkl
 """
 
 import warnings
@@ -27,17 +27,17 @@ import plotly.graph_objects as go
 import os
 
 # ──────────────────────────────────────────────
-# CONFIGURACIÓN DE PÁGINA
+# PAGE CONFIGURATION
 # ──────────────────────────────────────────────
 st.set_page_config(
-    page_title="NutriSim · Similitud Nutricional",
+    page_title="NutriSim · Nutritional Similarity",
     page_icon="🥣",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
 # ──────────────────────────────────────────────
-# CONSTANTES
+# CONSTANTS
 # ──────────────────────────────────────────────
 COLS_NUTRI = [
     "Energy",
@@ -50,15 +50,15 @@ COLS_NUTRI = [
     "Sodium, Na",
 ]
 
-COLS_ES = [
-    "Energía (kcal)",
-    "Proteína (g)",
-    "Carbohidratos (g)",
-    "Grasa total (g)",
-    "Grasa saturada (g)",
-    "Fibra (g)",
-    "Azúcares (g)",
-    "Sodio (mg)",
+COLS_LABELS = [
+    "Energy (kcal)",
+    "Protein (g)",
+    "Carbohydrates (g)",
+    "Total fat (g)",
+    "Saturated fat (g)",
+    "Fiber (g)",
+    "Sugars (g)",
+    "Sodium (mg)",
 ]
 
 NS_COLOR = {
@@ -88,17 +88,17 @@ NS_TEXT = {
 GRADES_ORDER = ["A", "B", "C", "D", "E"]
 
 # ──────────────────────────────────────────────
-# CARGA DE DATOS Y MODELOS (cacheados)
+# DATA AND MODEL LOADING (cached)
 # ──────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Rutas relativas a la estructura del repositorio TFM
-PATH_CSV    = os.path.join(BASE_DIR, "data", "processed", "cereales_final.csv")
+# Paths relative to the repository structure
+PATH_CSV    = os.path.join(BASE_DIR, "data", "processed", "cereals_final.csv")
 PATH_SCALER = os.path.join(BASE_DIR, "src", "scaler.pkl")
-PATH_KNN    = os.path.join(BASE_DIR, "src", "knn_normalizado.pkl")
+PATH_KNN    = os.path.join(BASE_DIR, "src", "knn_normalized.pkl")
 
 
-@st.cache_data(show_spinner="Cargando catálogo de cereales…")
+@st.cache_data(show_spinner="Loading cereal catalog…")
 def load_data():
     df = pd.read_csv(PATH_CSV)
     df["_label"] = (
@@ -112,7 +112,7 @@ def load_data():
     return df
 
 
-@st.cache_resource(show_spinner="Cargando modelos…")
+@st.cache_resource(show_spinner="Loading models…")
 def load_models():
     scaler = joblib.load(PATH_SCALER)
     knn    = joblib.load(PATH_KNN)
@@ -120,7 +120,7 @@ def load_models():
 
 
 # ──────────────────────────────────────────────
-# FUNCIONES AUXILIARES
+# HELPER FUNCTIONS
 # ──────────────────────────────────────────────
 def nutriscore_badge(grade: str) -> str:
     color = NS_COLOR.get(grade, "#888")
@@ -150,18 +150,18 @@ def build_rec_table(df, neighbors):
         rows.append(
             {
                 "#": rank,
-                "Producto": r["description"],
-                "Marca": r["brand_owner"],
+                "Product": r["description"],
+                "Brand": r["brand_owner"],
                 "Nutri-Score": r["nutriscore_grade"],
-                "Distancia": round(dist, 3),
-                "Energía": round(r["Energy"], 0),
-                "Proteína": round(r["Protein"], 1),
-                "Carbohidratos": round(r["Carbohydrate, by difference"], 1),
-                "Grasa total": round(r["Total lipid (fat)"], 1),
-                "Grasa saturada": round(r["Fatty acids, total saturated"], 1),
-                "Fibra": round(r["Fiber, total dietary"], 1),
-                "Azúcares": round(r["Total Sugars"], 1),
-                "Sodio": round(r["Sodium, Na"], 0),
+                "Distance": round(dist, 3),
+                "Energy": round(r["Energy"], 0),
+                "Protein": round(r["Protein"], 1),
+                "Carbohydrates": round(r["Carbohydrate, by difference"], 1),
+                "Total fat": round(r["Total lipid (fat)"], 1),
+                "Saturated fat": round(r["Fatty acids, total saturated"], 1),
+                "Fiber": round(r["Fiber, total dietary"], 1),
+                "Sugars": round(r["Total Sugars"], 1),
+                "Sodium": round(r["Sodium, Na"], 0),
             }
         )
     return pd.DataFrame(rows)
@@ -174,13 +174,13 @@ def style_table(df_table):
         return f"background-color:{bg};color:{fg};font-weight:bold;text-align:center;"
 
     def dist_bar(val):
-        pct = min(val / 2.0, 1.0) * 100  # distancia máxima esperada ~2
+        pct = min(val / 2.0, 1.0) * 100  # expected maximum distance ~2
         return f"background: linear-gradient(90deg, #bde0fe {pct:.0f}%, white {pct:.0f}%);"
 
     return (
         df_table.style.map(color_ns, subset=["Nutri-Score"])
-        .map(dist_bar, subset=["Distancia"])
-        .format({"Distancia": "{:.3f}", "Energía": "{:.0f}", "Sodio": "{:.0f}"})
+        .map(dist_bar, subset=["Distance"])
+        .format({"Distance": "{:.3f}", "Energy": "{:.0f}", "Sodium": "{:.0f}"})
         .set_properties(**{"text-align": "left"})
     )
 
@@ -196,18 +196,18 @@ def comparison_chart(product, neighbors, df):
         "Sodium, Na",
     ]
     LABELS = [
-        "Energía<br>(kcal)",
-        "Proteína<br>(g)",
-        "Carbohidratos<br>(g)",
-        "Grasa<br>(g)",
-        "Fibra<br>(g)",
-        "Azúcares<br>(g)",
-        "Sodio<br>(mg)",
+        "Energy<br>(kcal)",
+        "Protein<br>(g)",
+        "Carbohydrates<br>(g)",
+        "Fat<br>(g)",
+        "Fiber<br>(g)",
+        "Sugars<br>(g)",
+        "Sodium<br>(mg)",
     ]
 
     fig = go.Figure()
 
-    # Producto original
+    # Original product
     fig.add_trace(
         go.Bar(
             name=f"📌 {product['description'][:35]} [{product['nutriscore_grade']}]",
@@ -219,7 +219,7 @@ def comparison_chart(product, neighbors, df):
         )
     )
 
-    # Top 3 recomendaciones
+    # Top 3 recommendations
     palette = ["#3498db", "#9b59b6", "#16a085"]
     for i, (idx_r, dist) in enumerate(neighbors[:3]):
         rec = df.iloc[idx_r]
@@ -236,9 +236,9 @@ def comparison_chart(product, neighbors, df):
 
     fig.update_layout(
         barmode="group",
-        title="Perfil nutricional: producto original vs. top 3 recomendaciones (por 100 g)",
-        yaxis_title="Cantidad",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        title="Nutritional profile: original product vs. top 3 recommendations (per 100 g)",
+        yaxis_title="Amount",
+        legend=dict(orientation="h", yanchor="top", y=-0.2, xanchor="left", x=0),
         height=430,
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
@@ -252,13 +252,13 @@ def comparison_chart(product, neighbors, df):
 
 
 # ──────────────────────────────────────────────
-# CABECERA
+# HEADER
 # ──────────────────────────────────────────────
 st.markdown(
     """
     <h1 style='margin-bottom:0'>🥣 NutriSim</h1>
     <p style='color:gray;font-size:1.05rem;margin-top:4px'>
-    Sistema de recomendación de sustituciones nutricionales · Cereales de desayuno · USDA FoodData Central
+    Nutritional substitution recommender · Breakfast cereals · USDA FoodData Central
     </p>
     """,
     unsafe_allow_html=True,
@@ -266,50 +266,50 @@ st.markdown(
 st.markdown("---")
 
 st.info(
-    "**ℹ️ Aviso:** Este sistema proporciona información comparativa objetiva basada en 8 variables "
-    "nutricionales. No considera condiciones individuales (alergias, enfermedades, requerimientos "
-    "clínicos) y **no reemplaza la consulta con un profesional de la salud o nutricionista.**"
+    "**ℹ️ Notice:** This system provides objective comparative information based on 8 nutritional "
+    "variables. It does not consider individual conditions (allergies, diseases, clinical "
+    "requirements) and **does not replace advice from a health professional or nutritionist.**"
 )
 
 # ──────────────────────────────────────────────
-# CARGA
+# LOADING
 # ──────────────────────────────────────────────
 try:
     df = load_data()
     scaler, knn = load_models()
 except FileNotFoundError as e:
     st.error(
-        f"❌ Archivo no encontrado: {e}\n\n"
-        "Asegúrate de ejecutar la app **desde la raíz del proyecto**:\n"
+        f"❌ File not found: {e}\n\n"
+        "Make sure you run the app **from the root of the project**:\n"
         "```\ncd TFM-similitud-nutricional\nstreamlit run nutrisim_app.py\n```\n\n"
-        "Estructura esperada:\n"
-        "- `data/processed/cereales_final.csv`\n"
+        "Expected structure:\n"
+        "- `data/processed/cereals_final.csv`\n"
         "- `src/scaler.pkl`\n"
-        "- `src/knn_normalizado.pkl`"
+        "- `src/knn_normalized.pkl`"
     )
     st.stop()
 
 # ──────────────────────────────────────────────
-# BÚSQUEDA
+# SEARCH
 # ──────────────────────────────────────────────
-st.markdown("### 🔍 Buscar producto")
+st.markdown("### 🔍 Search for a product")
 
 col_search, col_info = st.columns([3, 1])
 with col_search:
     query_text = st.text_input(
-        "Nombre del cereal:",
-        placeholder="Ej: Cheerios, Granola, Corn Flakes, Bran Flakes…",
+        "Cereal name:",
+        placeholder="E.g.: Cheerios, Granola, Corn Flakes, Bran Flakes…",
         label_visibility="collapsed",
     )
 with col_info:
     st.markdown(
-        f"<small>Catálogo: <b>{len(df):,}</b> productos</small>",
+        f"<small>Catalog: <b>{len(df):,}</b> products</small>",
         unsafe_allow_html=True,
     )
 
 if not query_text:
-    st.markdown("👆 Escribe el nombre de un cereal para comenzar.")
-    with st.expander("Ver ejemplos de productos disponibles"):
+    st.markdown("👆 Type the name of a cereal to get started.")
+    with st.expander("See examples of available products"):
         sample = (
             df.sample(12)[
                 ["description", "brand_owner", "nutriscore_grade", "Energy",
@@ -317,32 +317,32 @@ if not query_text:
             ]
             .rename(
                 columns={
-                    "description": "Producto",
-                    "brand_owner": "Marca",
+                    "description": "Product",
+                    "brand_owner": "Brand",
                     "nutriscore_grade": "Nutri-Score",
-                    "Energy": "Energía (kcal)",
-                    "Fiber, total dietary": "Fibra (g)",
-                    "Total Sugars": "Azúcares (g)",
+                    "Energy": "Energy (kcal)",
+                    "Fiber, total dietary": "Fiber (g)",
+                    "Total Sugars": "Sugars (g)",
                 }
             )
         )
         st.dataframe(sample, width="stretch", hide_index=True)
     st.stop()
 
-# Filtrar resultados
+# Filter results
 mask = df["description"].str.contains(query_text, case=False, na=False)
 matches = df[mask]
 
 if matches.empty:
     st.warning(
-        f"No se encontraron productos con '{query_text}'. "
-        "Prueba con un término más general (ej: 'granola', 'oat', 'corn')."
+        f"No products found for '{query_text}'. "
+        "Try a more general term (e.g. 'granola', 'oat', 'corn')."
     )
     st.stop()
 
 options = matches["_label"].tolist()
 selected_label = st.selectbox(
-    f"Se encontraron **{len(matches)}** productos. Selecciona uno:",
+    f"Found **{len(matches)}** products. Select one:",
     options,
 )
 selected_pos = options.index(selected_label)
@@ -350,10 +350,10 @@ selected_row_idx = matches.index[selected_pos]
 product = df.loc[selected_row_idx]
 
 # ──────────────────────────────────────────────
-# PRODUCTO SELECCIONADO
+# SELECTED PRODUCT
 # ──────────────────────────────────────────────
 st.markdown("---")
-st.markdown("### 📋 Producto seleccionado")
+st.markdown("### 📋 Selected product")
 
 c1, c2, c3 = st.columns([3, 1, 1])
 with c1:
@@ -364,43 +364,43 @@ with c2:
     st.markdown(f"**Nutri-Score**", unsafe_allow_html=True)
     st.markdown(nutriscore_badge(grade), unsafe_allow_html=True)
 with c3:
-    st.metric("Puntuación neta", f"{int(product['nutriscore_points'])} pts")
+    st.metric("Net score", f"{int(product['nutriscore_points'])} pts")
 
-with st.expander("📊 Ver perfil nutricional completo (por 100 g)"):
+with st.expander("📊 See full nutritional profile (per 100 g)"):
     nutri_profile = pd.DataFrame(
         {
-            "Nutriente": COLS_ES,
-            "Valor": [round(product[c], 2) for c in COLS_NUTRI],
+            "Nutrient": COLS_LABELS,
+            "Value": [round(product[c], 2) for c in COLS_NUTRI],
         }
     )
     st.dataframe(nutri_profile, width="stretch", hide_index=True)
 
 # ──────────────────────────────────────────────
-# RECOMENDACIONES
+# RECOMMENDATIONS
 # ──────────────────────────────────────────────
 st.markdown("---")
-st.markdown("### 🔄 Top 10 sustitutos más similares nutricionalmente")
+st.markdown("### 🔄 Top 10 most nutritionally similar substitutes")
 
-with st.spinner("Buscando vecinos más cercanos…"):
+with st.spinner("Finding nearest neighbors…"):
     neighbors = recommend(df, scaler, knn, selected_row_idx, n=10)
 
 rec_df = build_rec_table(df, neighbors)
 st.dataframe(style_table(rec_df), width="stretch", hide_index=True)
 
 # ──────────────────────────────────────────────
-# GRÁFICO COMPARATIVO
+# COMPARISON CHART
 # ──────────────────────────────────────────────
 st.markdown("---")
-st.markdown("### 📊 Comparación visual (producto original vs. top 3)")
+st.markdown("### 📊 Visual comparison (original product vs. top 3)")
 
 fig = comparison_chart(product, neighbors, df)
 st.plotly_chart(fig, width="stretch")
 
 # ──────────────────────────────────────────────
-# RESUMEN NUTRI-SCORE
+# NUTRI-SCORE SUMMARY
 # ──────────────────────────────────────────────
 st.markdown("---")
-st.markdown("### 💡 Resumen")
+st.markdown("### 💡 Summary")
 
 orig_rank = GRADES_ORDER.index(grade)
 improved = sum(
@@ -415,31 +415,31 @@ equal_ns = sum(
 )
 
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("Nutri-Score original", grade)
-m2.metric("Con Nutri-Score mejor", improved, delta=f"+{improved}" if improved > 0 else None)
-m3.metric("Con mismo Nutri-Score", equal_ns)
-m4.metric("Distancia al más cercano", f"{neighbors[0][1]:.3f}")
+m1.metric("Original Nutri-Score", grade)
+m2.metric("Better Nutri-Score", improved, delta=f"+{improved}" if improved > 0 else None)
+m3.metric("Same Nutri-Score", equal_ns)
+m4.metric("Distance to nearest", f"{neighbors[0][1]:.3f}")
 
 if improved > 0:
     st.success(
-        f"✅ {improved} de las 10 recomendaciones tienen un **Nutri-Score superior** al producto original ({grade}). "
-        f"Considera revisar las primeras opciones de la tabla."
+        f"✅ {improved} of the 10 recommendations have a **better Nutri-Score** than the original product ({grade}). "
+        f"Consider checking the first options in the table."
     )
 elif grade == "A":
-    st.success("🏆 El producto seleccionado ya tiene la **mejor calificación Nutri-Score (A)**.")
+    st.success("🏆 The selected product already has the **best Nutri-Score grade (A)**.")
 else:
     st.info(
-        "ℹ️ Los productos recomendados tienen un Nutri-Score similar al original. "
-        "Las diferencias nutricionales son graduales en esta zona del catálogo."
+        "ℹ️ The recommended products do not improve on the original Nutri-Score. "
+        "Nutritional differences are gradual in this part of the catalog."
     )
 
 # ──────────────────────────────────────────────
-# PIE DE PÁGINA
+# FOOTER
 # ──────────────────────────────────────────────
 st.markdown("---")
 st.caption(
-    "Datos: USDA FoodData Central — Branded Foods (11.608 productos) · "
-    "Modelo: k-NN (k=10, distancia euclidiana, espacio normalizado z-score) · "
+    "Data: USDA FoodData Central — Branded Foods (11,608 products) · "
+    "Model: k-NN (k=10, Euclidean distance, z-score normalized space) · "
     "Nutri-Score: Hercberg et al., Int J Vitam Nutr Res 2022 · "
-    "TFM Bioinformática y Bioestadística, UOC 2026"
+    "Master's Thesis in Bioinformatics and Biostatistics, UOC 2026"
 )
