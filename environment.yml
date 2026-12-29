@@ -1,12 +1,12 @@
-name: tfm-cereales
+name: nutrisim
 channels:
   - conda-forge
 dependencies:
   - python=3.13
   - pip
   - pip:
-      # scikit-learn y keras: mismas versiones con las que se guardaron
-      # los modelos de src/ (scaler.pkl, knn_*.pkl, encoder_model.keras)
+      # scikit-learn and keras: same versions used to save the models
+      # in src/ (scaler.pkl, knn_*.pkl, encoder_model.keras)
       - scikit-learn==1.8.0
       - keras==3.14.0
       - tensorflow==2.21.0
